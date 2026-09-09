@@ -1,17 +1,47 @@
-from math import pi, sin, cos, atan2, acos
+'''
+md3 format
 
+'''
+
+# pylint: disable=multiple-statements, fixme, invalid-name
+#   locally-disabled,line-too-long
+
+from math import pi, sin, cos, atan2, acos
 from .utils import AnyStruct
+
+# hypov8
+MD3_MAX_FRAMES = 1024
+MD3_MAX_SURFACES = 3
+MD3_MAX_TAGS = 16
+MD3_MAX_QPATH = 64
+MD3_MAX_VERTS = 4096
+MD3_MAX_TRIANGLES = 8192
+MD3_MAX_SHADERS = 256
+# =========
+
+VERTEX_SCALE = 64.0 # causing wobble
+# SHORT_SIZE = 65536.0/2.0
+# sizeof(short)-1
+SHORT_SIZE = 65535.0 #-1
+# SHORT_SIZE = 65280.0/2.0 # 32640 (255*256)
+SHORT_HALF = 32768
 
 
 def string_from_bytes(b):
-    return b.rstrip(b'\0').decode('utf-8', errors='ignore')
+    ''' string_from_bytes '''
+    return b.split(b'\0')[0].decode('latin-1')
 
 
 def string_to_bytes(s):
-    return s.encode('utf-8')
+    ''' string_to_bytes '''
+    b = s.encode('latin-1')
+    if len(b) >= 64:
+        b = b[:63]  # truncate, leave room for null
+    return b.ljust(64, b'\0')  # pad with nulls to fill 64
 
 
 def decode_normal(b):
+    ''' decode_normal '''
     lat = b[0] / 255.0 * 2 * pi
     lon = b[1] / 255.0 * 2 * pi
     x = cos(lat) * sin(lon)
@@ -21,6 +51,7 @@ def decode_normal(b):
 
 
 def encode_normal(n):
+    ''' encode_normal '''
     x, y, z = n
     if x == 0 and y == 0:
         return bytes((0, 0)) if z > 0 else bytes((128, 0))
@@ -29,18 +60,22 @@ def encode_normal(n):
     return bytes((lat, lon))
 
 
-VERTEX_SCALE = 64.0
-
-
 def decode_vertex(v):
+    ''' decode_vertex '''
     return v / VERTEX_SCALE
 
 
 def encode_vertex(v):
-    return int(v * VERTEX_SCALE)
+    '''
+    add rounding to reduce wobble
+    note:
+        min/max bounds -512/+512 (unsigned int)
+    '''
+    return int(round(v * VERTEX_SCALE))
 
 
 def texcoord_inverted(v):
+    ''' texcoord_inverted '''
     return 1.0 - v
 
 
@@ -111,6 +146,16 @@ Vertex = AnyStruct('Vertex', (
     ('normal', '2s', 1, decode_normal, encode_normal),
 ))
 
+VertexHD = AnyStruct('Vertex', (
+    ('x', 'h'),
+    ('y', 'h'),
+    ('z', 'h'),
+    ('normal', '2s', 1, decode_normal, encode_normal),
+))
+
+ModelHD = AnyStruct('ModelHD', (
+    ('name', '4s'),
+))
 
 MAGIC = b'IDP3'
 VERSION = 15
