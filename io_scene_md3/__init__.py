@@ -111,7 +111,8 @@ class Import_MD3_KPQ3(Operator, ImportHelper):
     )
     # Selected files
     files = CollectionProperty(
-        type=bpy.types.PropertyGroup
+        type=bpy.types.OperatorFileListElement,
+        options={'HIDDEN', 'SKIP_SAVE'},
     )
     ui_readSkins = BoolProperty(
         name="Read .skins file",
@@ -131,10 +132,11 @@ class Import_MD3_KPQ3(Operator, ImportHelper):
 
         # hy: multi model reader
         folder = os.path.dirname(os.path.abspath(self.properties.filepath))
-        for f in self.files:
-            if not f or f.name == '':
-                continue
-            fPath = os.path.join(folder, f.name)
+        names = [f.name for f in self.files if f and f.name]
+        if not names:  # scripted call / drag-drop: only filepath is set
+            names = [os.path.basename(self.properties.filepath)]
+        for name in names:
+            fPath = os.path.join(folder, name)
             if os.path.exists(fPath):
                 importer = in_md3.MD3_Importer_KPQ3(
                     fPath,
