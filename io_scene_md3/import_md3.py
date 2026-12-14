@@ -435,7 +435,7 @@ class MD3_Importer_KPQ3:
             if node_tex.image is None:
                 node_tex.image = bpy.data.images.new(
                     name=shaderName, width=2, height=2)
-                node_tex.image.pixels = [0.0, 1.0, 1.0, 1.0]
+                node_tex.image.pixels = [0.0, 1.0, 1.0, 1.0] * 4  # 2x2 RGBA
                 node_tex.image.update()
 
         # apply image to UV. #B2.79
